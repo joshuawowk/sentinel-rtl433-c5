@@ -51,11 +51,11 @@ Send one JSON line on UART0 or USB: `{"cmd":"hello"}` or `{"cmd":"status"}`.
 
 ## Build
 
-[Arduino CLI](https://arduino.github.io/arduino-cli/) with the Arduino ESP32 core (3.x, which
-supports the ESP32-C5) and RadioLib 7.7.1:
+[Arduino CLI](https://arduino.github.io/arduino-cli/) with the Arduino ESP32 core 3.3.12 (3.x
+supports the ESP32-C5) and RadioLib 7.7.1, the versions CI uses:
 
 ```sh
-arduino-cli core install esp32:esp32
+arduino-cli core install esp32:esp32@3.3.12
 arduino-cli lib install "RadioLib@7.7.1"
 arduino-cli compile --fqbn esp32:esp32:esp32c5:CDCOnBoot=cdc --library . \
     --export-binaries --output-dir build sentinel/sentinel_c5

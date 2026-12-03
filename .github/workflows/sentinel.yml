@@ -16,6 +16,7 @@ permissions:
 
 env:
   FQBN: esp32:esp32:esp32c5:CDCOnBoot=cdc
+  ESP32_CORE: "3.3.12"
   RADIOLIB: "7.7.1"
 
 jobs:
@@ -30,7 +31,7 @@ jobs:
       - name: Install the ESP32 core and RadioLib
         run: |
           arduino-cli core update-index
-          arduino-cli core install esp32:esp32
+          arduino-cli core install "esp32:esp32@${ESP32_CORE}"
           arduino-cli lib install "RadioLib@${RADIOLIB}"
           arduino-cli core list
       - name: Build
