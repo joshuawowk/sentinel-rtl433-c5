@@ -1,3 +1,7 @@
+> **Sentinel fork.** This fork also builds the Sentinel 433 MHz decoder add-on for the ESP32-C5
+> companion radio: see [sentinel/README.md](sentinel/README.md). Everything else is
+> [rtl_433_ESP](https://github.com/NorthernMan54/rtl_433_ESP) as published upstream.
+
 This is an attempt at creating an Arduino library for use on ESP32 boards with a CC1101 transceiver or SX127X Transceivers with the device decoders from the [rtl_433](https://github.com/merbanan/rtl_433) package.  And be available for use with openMQTTGateway as an available module.
 
 Architecture, task ownership, callback context, lifecycle, and resource notes

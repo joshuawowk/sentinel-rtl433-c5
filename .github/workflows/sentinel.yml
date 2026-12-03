@@ -1,0 +1,89 @@
+name: Sentinel C5 add-on
+
+# Builds the Sentinel 433 MHz decoder add-on (sentinel/sentinel_c5) for the XIAO ESP32-C5 and,
+# on main, publishes a release when sentinel/sentinel_c5/version.h names a version that has none.
+# GitHub-hosted runners only: this repository is public.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FQBN: esp32:esp32:esp32c5:CDCOnBoot=cdc
+  RADIOLIB: "7.7.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Build for the XIAO ESP32-C5
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the ESP32 core and RadioLib
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "RadioLib@${RADIOLIB}"
+          arduino-cli core list
+      - name: Build
+        run: >-
+          arduino-cli compile --fqbn "$FQBN" --library . --warnings default
+          --export-binaries --output-dir build sentinel/sentinel_c5
+      - name: Package
+        id: package
+        run: |
+          ls -la build
+          v=$(sed -n 's/^#define SENTINEL_VERSION "\(.*\)"$/\1/p' sentinel/sentinel_c5/version.h)
+          test -n "$v"
+          mkdir dist
+          cp build/sentinel_c5.ino.merged.bin "dist/sentinel-rtl433-c5-v$v.bin"
+          cp build/sentinel_c5.ino.bin "dist/sentinel-rtl433-c5-v$v-app.bin"
+          (cd dist && sha256sum *.bin > SHA256SUMS)
+          cat dist/SHA256SUMS
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-rtl433-c5
+          path: dist/
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    name: Release a new version
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sentinel-rtl433-c5
+          path: dist
+      - name: Publish v${{ needs.build.outputs.version }} unless it exists
+        run: |
+          if gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"
+            exit 0
+          fi
+          cat > notes.md <<EOF
+          Sentinel 433 MHz decoder add-on for the Seeed XIAO ESP32-C5 with a CC1101, receive only.
+
+          - \`sentinel-rtl433-c5-v$VERSION.bin\`: the whole image. Flash it at 0x0 over the C5's own USB-C port:
+            \`esptool.py --chip esp32c5 write_flash 0x0 sentinel-rtl433-c5-v$VERSION.bin\`
+          - \`sentinel-rtl433-c5-v$VERSION-app.bin\`: the application alone, at 0x10000.
+
+          Free software under the GPL, version 3 or later. Source for this build:
+          https://github.com/$GITHUB_REPOSITORY/tree/v$VERSION (see sentinel/README.md).
+          EOF
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "sentinel-rtl433-c5 v$VERSION" --notes-file notes.md dist/*
