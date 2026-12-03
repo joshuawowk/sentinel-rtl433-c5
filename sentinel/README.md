@@ -79,7 +79,8 @@ esptool.py --chip esp32c5 write_flash 0x0 sentinel-rtl433-c5-v0.1.0.bin
 ## Keeping up with rtl_433_ESP
 
 Everything Sentinel adds is in `sentinel/`, `.github/workflows/sentinel.yml` and a note at the
-top of `README.md`; the rest is upstream. To take upstream changes:
+top of `README.md`. The only upstream line changed is the library path in
+`examples/OOK_Receiver/platformio.ini`, which named the checkout `rtl_433_ESP`; the rest is upstream. To take upstream changes:
 
 ```sh
 git remote add upstream https://github.com/NorthernMan54/rtl_433_ESP
